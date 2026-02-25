@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Trashcan Balance Checker</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 500px;
+            width: 100%;
+        }
+        
+        h1 {
+            color: #333;
+            margin-top: 0;
+            text-align: center;
+            font-size: 28px;
+        }
+        
+        .search-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        input {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 16px;
+        }
+        
+        button {
+            padding: 12px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        
+        button:hover {
+            background: #764ba2;
+        }
+        
+        .user-card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 15px;
+            margin-top: 20px;
+        }
+        
+        .balance {
+            font-size: 48px;
+            font-weight: bold;
+            color: #667eea;
+            text-align: center;
+            margin: 20px 0;
+        }
+        
+        .info {
+            border-bottom: 1px solid #ddd;
+            padding: 10px 0;
+        }
+        
+        .info:last-child {
+            border-bottom: none;
+        }
+        
+        .label {
+            font-weight: bold;
+            color: #666;
+            margin-bottom: 5px;
+        }
+        
+        .value {
+            font-size: 18px;
+            color: #333;
+        }
+        
+        .error {
+            color: #dc3545;
+            text-align: center;
+            margin-top: 20px;
+        }
+        
+        .loading {
+            text-align: center;
+            color: #666;
+            margin-top: 20px;
+        }
+        
+        .history-item {
+            padding: 8px;
+            background: white;
+            border-radius: 8px;
+            margin: 5px 0;
+            border-left: 4px solid #667eea;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>♻️ Trashcan Balance Checker</h1>
+        
+        <div class="search-box">
+            <input type="text" id="uidInput" placeholder="Enter RFID UID (e.g., AB12CD34)">
+            <button onclick="checkBalance()">Check</button>
+        </div>
+        
+        <div id="result"></div>
+        <div id="loading" class="loading" style="display: none;">Loading...</div>
+    </div>
+
+    <script>
+        // PALITAN ITO: Ilagay ang Google Apps Script URL mo
+        const API_URL = 'https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec';
+        
+        function checkBalance() {
+            const uid = document.getElementById('uidInput').value.trim();
+            
+            if (!uid) {
+                alert('Please enter UID');
+                return;
+            }
+            
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('result').innerHTML = '';
+            
+            fetch(`${API_URL}?uid=${uid}`)
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('loading').style.display = 'none';
+                    
+                    if (data.error) {
+                        document.getElementById('result').innerHTML = 
+                            `<div class="error">❌ UID not found: ${uid}</div>`;
+                        return;
+                    }
+                    
+                    // Parse history
+                    let historyHtml = '';
+                    if (data.History) {
+                        const historyItems = data.History.split(',');
+                        historyHtml = '<div class="info"><div class="label">Recent Activity:</div>';
+                        historyItems.forEach(item => {
+                            historyHtml += `<div class="history-item">📅 ${item.trim()}</div>`;
+                        });
+                        historyHtml += '</div>';
+                    }
+                    
+                    document.getElementById('result').innerHTML = `
+                        <div class="user-card">
+                            <h2>👤 ${data.Name || 'User'}</h2>
+                            <div class="balance">🪙 ${data.Balance || 0}</div>
+                            
+                            <div class="info">
+                                <div class="label">UID:</div>
+                                <div class="value">${data.UID || uid}</div>
+                            </div>
+                            
+                            <div class="info">
+                                <div class="label">Last Bottle:</div>
+                                <div class="value">${data.LastBottle || 'No data'}</div>
+                            </div>
+                            
+                            ${historyHtml}
+                        </div>
+                    `;
+                })
+                .catch(error => {
+                    document.getElementById('loading').style.display = 'none';
+                    document.getElementById('result').innerHTML = 
+                        `<div class="error">❌ Error: ${error.message}</div>`;
+                });
+        }
+        
+        // Check if UID is in URL
+        window.onload = function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const uid = urlParams.get('uid');
+            if (uid) {
+                document.getElementById('uidInput').value = uid;
+                checkBalance();
+            }
+        };
+    </script>
+</body>
+</html>
